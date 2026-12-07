@@ -18,3 +18,5 @@ Nếu dùng Deep Learning, trình bày cách chia tập train, validation và te
 - **Phân tích kết quả** giải thích vì sao mô hình cho kết quả tốt hoặc kém, các lỗi thường gặp, điều kiện hạn chế của bộ dữ liệu và hướng cải thiện.
 
 [Yêu cầu đồ án môn Xử lý ảnh số, mục 2, 3 và 5](../docs/YeuCauDoAn.pdf)
+
+SVM và KNN.
