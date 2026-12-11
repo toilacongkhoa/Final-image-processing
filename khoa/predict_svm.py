@@ -6,7 +6,7 @@ import cv2
 from extract_hog import extract_hog
 
 
-MODEL_PATH = Path(__file__).parent / "train-samples" / "svm.xml"
+MODEL_PATH = Path(__file__).parent / "train-samples" / "svm_hog.xml"
 
 
 def predict(svm, image_path):
