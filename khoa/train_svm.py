@@ -18,6 +18,6 @@ svm.setType(cv2.ml.SVM_C_SVC)
 svm.setKernel(cv2.ml.SVM_LINEAR)
 svm.train(X, cv2.ml.ROW_SAMPLE, y)
 
-model_path = train_dir / "svm.xml"
+model_path = train_dir / "svm_hog.xml"
 svm.save(str(model_path))
 print(f"Saved {model_path.name} ({len(y)} training images)")
