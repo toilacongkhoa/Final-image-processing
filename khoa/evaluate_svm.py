@@ -33,7 +33,20 @@ for label in classes:
     recall.append(correct / max(actual_count, 1))
     f1.append(2 * correct / (actual_count + predicted_count))
 
-print(f"Accuracy:  {np.mean(actual == predicted):.2%}")
-print(f"Precision: {np.mean(precision):.2%} (macro)")
-print(f"Recall:    {np.mean(recall):.2%} (macro)")
-print(f"F1-score:  {np.mean(f1):.2%} (macro)")
+summary = (
+    f"Accuracy:  {np.mean(actual == predicted):.2%}\n"
+    f"Precision: {np.mean(precision):.2%} (macro)\n"
+    f"Recall:    {np.mean(recall):.2%} (macro)\n"
+    f"Macro F1:  {np.mean(f1):.2%}"
+)
+header = "Denomination (VND)   Precision      Recall    F1-score"
+class_scores = "\n".join(
+    f"{label:>18}  {p:>10.2%}  {r:>10.2%}  {score:>10.2%}"
+    for label, p, r, score in zip(classes, precision, recall, f1)
+)
+report = f"{summary}\n\n{header}\n{class_scores}\n"
+
+report_path = args.test_dir / "svm-results.txt"
+report_path.write_text(report, encoding="utf-8")
+print(summary)
+print(f"Saved {report_path}")
