@@ -20,3 +20,4 @@ Nếu dùng Deep Learning, trình bày cách chia tập train, validation và te
 [Yêu cầu đồ án môn Xử lý ảnh số, mục 2, 3 và 5](../docs/YeuCauDoAn.pdf)
 
 SVM và KNN.
+yêu cầu ảnh trainning có kích thước 128 pixel rộng, 64 pixel cao
