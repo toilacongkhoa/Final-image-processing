@@ -5,10 +5,10 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from extract import extract_features, extract_hog, extract_hsv
+from extract import extract_hog_hsv, extract_hog, extract_hsv
 
 
-def train_models(train_dir, output_dir):
+def train_svm(train_dir, output_dir):
     with (train_dir / "labels.csv").open(encoding="utf-8-sig", newline="") as file:
         rows = list(csv.DictReader(file))
 
@@ -19,7 +19,7 @@ def train_models(train_dir, output_dir):
     extractors = {
         "hog": extract_hog,
         "hsv": extract_hsv,
-        "hog_hsv": extract_features,
+        "hog_hsv": extract_hog_hsv,
     }
     for name, extractor in extractors.items():
         features = np.array([extractor(image) for image in images], dtype=np.float32)
@@ -38,7 +38,7 @@ if __name__ == "__main__":
     project_dir = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description="Train SVM models for HOG, HSV and HOG + HSV.")
     parser.add_argument("--train-dir", type=Path, default=project_dir / "train-samples")
-    parser.add_argument("--output-dir", type=Path, default=project_dir / "models")
+    parser.add_argument("--output-dir", type=Path, default=project_dir / "train-samples")
     args = parser.parse_args()
 
-    train_models(args.train_dir, args.output_dir)
+    train_svm(args.train_dir, args.output_dir)
