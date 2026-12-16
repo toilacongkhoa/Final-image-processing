@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import random
 import shutil
 import sys
@@ -109,7 +110,7 @@ def print_tier_and_output_stats(
     print(
         f"Tổng số ảnh đầu ra: train={tot_splits['train']}, "
         f"val={tot_splits['val']}, test={tot_splits['test']} "
-        f"(Tổng={sum(tot_splits.values())} ảnh chuẩn 500x220)"
+        f"(Tổng={sum(tot_splits.values())} ảnh chuẩn {TARGET_WIDTH}x{TARGET_HEIGHT})"
     )
 
     if brightness_warnings:
@@ -119,7 +120,10 @@ def print_tier_and_output_stats(
         if len(brightness_warnings) > 10:
             print(f"  ... và {len(brightness_warnings) - 10} ảnh khác.")
     else:
-        print("Kiểm tra chất lượng ảnh đầu ra: 100% đúng kích thước (220, 500, 3), độ sáng ổn định.")
+        print(
+            f"Kiểm tra chất lượng ảnh đầu ra: 100% đúng kích thước "
+            f"({TARGET_HEIGHT}, {TARGET_WIDTH}, 3), độ sáng ổn định."
+        )
 
 
 def save_cropped_audit_sheet(
@@ -168,7 +172,7 @@ def save_cropped_audit_sheet(
                 fontsize=8,
                 fontweight="bold",
             )
-            ax_right.set_title("Kết quả 500x220", fontsize=8)
+            ax_right.set_title(f"Kết quả {TARGET_WIDTH}x{TARGET_HEIGHT}", fontsize=8)
 
     fig.suptitle(
         "Kiểm tra trực quan 18 mẫu cắt khung thành công (2 mẫu/mệnh giá - Tier 1 & Tier 2)",
@@ -230,7 +234,7 @@ def save_fallback_audit_sheet(
             fontsize=8,
             fontweight="bold",
         )
-        ax_out.set_title("Fallback 500x220", fontsize=8)
+        ax_out.set_title(f"Fallback {TARGET_WIDTH}x{TARGET_HEIGHT}", fontsize=8)
 
     fig.suptitle(
         f"Kiểm tra trực quan {n_pairs} mẫu Fallback (tier3_fallback)",
@@ -243,6 +247,44 @@ def save_fallback_audit_sheet(
     fig.savefig(output_path, dpi=200)
     plt.close(fig)
     print(f"Đã lưu lưới kiểm tra ảnh Fallback tại: {output_path}")
+
+
+def write_labels_csv(processed_dir: Path = PROCESSED_DIR) -> None:
+    """Generate labels.csv for train/val/test splits matching khoa/ CSV schema."""
+    master_rows: List[Tuple[str, str, str]] = []
+
+    for split in SPLITS:
+        split_dir = processed_dir / split
+        if not split_dir.exists():
+            continue
+
+        split_rows: List[Tuple[str, str]] = []
+        class_dirs = sorted(
+            (d for d in split_dir.iterdir() if d.is_dir()),
+            key=lambda d: int(d.name),
+        )
+        for cls_dir in class_dirs:
+            cls_name = cls_dir.name
+            for img_path in sorted(p for p in cls_dir.iterdir() if p.is_file()):
+                if img_path.suffix.lower() not in (".jpg", ".jpeg", ".png", ".bmp", ".webp"):
+                    continue
+                rel_split_path = f"{cls_name}/{img_path.name}"
+                split_rows.append((rel_split_path, cls_name))
+                master_rows.append((split, f"{split}/{rel_split_path}", cls_name))
+
+        split_csv = split_dir / "labels.csv"
+        with split_csv.open("w", encoding="utf-8-sig", newline="") as f:
+            writer = csv.writer(f)
+            writer.writerow(["filename", "denomination_vnd"])
+            writer.writerows(split_rows)
+        print(f"Đã tạo {split_csv} ({len(split_rows)} nhãn)")
+
+    master_csv = processed_dir / "labels.csv"
+    with master_csv.open("w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["split", "filename", "denomination_vnd"])
+        writer.writerows(master_rows)
+    print(f"Đã tạo {master_csv} ({len(master_rows)} nhãn tổng hợp)")
 
 
 def main() -> None:
@@ -316,6 +358,7 @@ def main() -> None:
             output_counts[split][cls_name] = saved_count
 
     class_names = sorted(tier_counts.keys(), key=lambda x: int(x))
+    write_labels_csv(PROCESSED_DIR)
     print_tier_and_output_stats(
         tier_counts, output_counts, class_names, brightness_warnings
     )

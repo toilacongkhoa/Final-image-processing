@@ -9,8 +9,8 @@ import cv2
 import numpy as np
 
 STANDARD_WIDTH = 600
-TARGET_WIDTH = 500
-TARGET_HEIGHT = 220
+TARGET_WIDTH = 256
+TARGET_HEIGHT = 128
 
 
 def order_quad_points(pts: np.ndarray, img_w: int, img_h: int) -> np.ndarray:
@@ -31,7 +31,7 @@ def order_quad_points(pts: np.ndarray, img_w: int, img_h: int) -> np.ndarray:
 def _warp_quad(
     source_bgr: np.ndarray, quad_pts: np.ndarray, img_w: int, img_h: int
 ) -> Tuple[np.ndarray, np.ndarray]:
-    """Order quad vertices and warp so the longer banknote edge maps to 500px."""
+    """Order quad vertices and warp so the longer banknote edge maps to TARGET_WIDTH."""
     ordered = order_quad_points(quad_pts, img_w, img_h)
 
     width_top = float(np.linalg.norm(ordered[1] - ordered[0]))
@@ -280,7 +280,7 @@ def _find_tier3_lab_quad(
 
 
 def _fallback_resize(clahe_bgr: np.ndarray, img_w: int, img_h: int) -> np.ndarray:
-    """Tier 4: Rotate portrait images clockwise 90 deg, then resize directly to 500x220."""
+    """Tier 4: Rotate portrait images clockwise 90 deg, then resize directly to 256x128."""
     target = (
         cv2.rotate(clahe_bgr, cv2.ROTATE_90_CLOCKWISE)
         if img_h > img_w
@@ -290,13 +290,13 @@ def _fallback_resize(clahe_bgr: np.ndarray, img_w: int, img_h: int) -> np.ndarra
 
 
 def preprocess_currency(image: np.ndarray) -> Tuple[np.ndarray, Dict[str, Any]]:
-    """Preprocess a BGR currency image into a normalized 500x220 BGR image.
+    """Preprocess a BGR currency image into a normalized 256x128 BGR image.
 
     Args:
         image: Input BGR image array.
 
     Returns:
-        Tuple ``(warped_img, debug_dict)`` with ``warped_img.shape == (220, 500, 3)``
+        Tuple ``(warped_img, debug_dict)`` with ``warped_img.shape == (128, 256, 3)``
         and ``debug_dict`` containing ``'clahe'``, ``'canny'``, ``'contour'``, and
         ``'tier'`` (``'tier1_quad'``, ``'tier2_color_rect'``, or ``'tier3_fallback'``).
     """
@@ -382,7 +382,7 @@ def augment_image(
     rng: Optional[np.random.Generator] = None,
     force_rotate_180: Optional[bool] = None,
 ) -> np.ndarray:
-    """Create an augmented variant of a 500x220 BGR image.
+    """Create an augmented variant of a 256x128 BGR image.
 
     Applies optional 180-degree rotation (for upside-down banknote invariance),
     random slight rotation in [-8, +8] degrees, and slight brightness/contrast

@@ -14,7 +14,12 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.preprocessing import augment_image, preprocess_currency
+from src.preprocessing import (
+    TARGET_HEIGHT,
+    TARGET_WIDTH,
+    augment_image,
+    preprocess_currency,
+)
 
 TRAIN_DIR = PROJECT_ROOT / "dataset" / "train"
 OUTPUT_DEMO_PATH = PROJECT_ROOT / "docs" / "preprocessing_steps_demo.png"
@@ -57,7 +62,7 @@ def main() -> None:
         "CLAHE (Kênh V)",
         "Biên Canny + Closing",
         "Khung 4 góc Contour",
-        "Duỗi phẳng 500x220",
+        f"Duỗi phẳng {TARGET_WIDTH}x{TARGET_HEIGHT}",
     ]
 
     plt.rcParams["font.sans-serif"] = ["DejaVu Sans", "Arial"]
@@ -73,8 +78,9 @@ def main() -> None:
 
         warped, debug = preprocess_currency(bgr)
         aug = augment_image(warped)
-        assert warped.shape == (220, 500, 3), f"Unexpected warped shape: {warped.shape}"
-        assert aug.shape == (220, 500, 3), f"Unexpected augmented shape: {aug.shape}"
+        expected_shape = (TARGET_HEIGHT, TARGET_WIDTH, 3)
+        assert warped.shape == expected_shape, f"Unexpected warped shape: {warped.shape}"
+        assert aug.shape == expected_shape, f"Unexpected augmented shape: {aug.shape}"
 
         stages = [
             (cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB), None),
