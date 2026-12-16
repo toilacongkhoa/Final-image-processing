@@ -1,4 +1,4 @@
-svm là thuận toán học máy có giám sát, dùng để phân loại
+SVM là thuận toán học máy có giám sát, dùng để phân loại
 ý tưởng: mỗi dữ liệu là một con số, tìm một đường thẳng / mặt phẳng chia nhóm dữ liệu sao cho khoảng cách giữa giữa chúng an toàn(lớn) -> tối đa hóa Margin
 
 Hyperplane: siêu phẳng dùng để phân chia các nhóm dữ liệu
