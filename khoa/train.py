@@ -1,8 +1,6 @@
-import csv
 import cv2
-import numpy as np
 
-from extract import extract_hog_hsv, extract_hog, extract_hsv
+from extract import extract_hog_hsv, extract_hog, extract_hsv, load_labeled_features
 
 def create_svm():
     svm = cv2.ml.SVM_create()
@@ -25,20 +23,7 @@ def create_knn():
     return knn
 
 def _train_model(train_dir, model_path, extract_features, classifier):
-    with open(train_dir / "labels.csv", encoding="utf-8-sig", newline="") as labels_file:
-        label_rows = list(csv.DictReader(labels_file))
-    # lấy dòng đầu làm tên cột, lưu thành danh sách
-
-    denomination_labels = []
-    feature_vectors = []
-    for label_row in label_rows:
-        image_path = train_dir / label_row["filename"]
-        denomination_labels.append(int(label_row["denomination_vnd"]))
-        feature_vectors.append(extract_features(image_path))
-    training_labels = np.array(denomination_labels, dtype=np.int32)
-    training_features = np.array(feature_vectors, dtype=np.float32)
-    # tạo cặp gồm nhãn mệnh giá và vector đặc trưng của ảnh để huấn luyện
-
+    training_labels, training_features = load_labeled_features(train_dir, extract_features)
     classifier.train(training_features, cv2.ml.ROW_SAMPLE, training_labels)
     # Mỗi hàng trong training_features có một nhãn mệnh giá tương ứng trong training_labels.
 

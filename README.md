@@ -17,3 +17,7 @@ python -m pip install -r requirements.txt
 ```
 
 Khi dùng xong, chạy `deactivate` để thoát môi trường ảo. Nếu muốn xóa hẳn môi trường, xóa thư mục `.venv` sau khi thoát.
+
+yêu cầu ảnh trainning có kích thước 256×128 px (rộng × cao)
+Đưa vào HOG ở 128×64 px
+sửa lại K sau khi có tập train
