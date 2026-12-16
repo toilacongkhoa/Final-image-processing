@@ -12,6 +12,10 @@ def evaluate(test_dir, model_path, predict, report_name):
     svm = cv2.ml.SVM_load(str(model_path))
     actual = np.array([int(row["denomination_vnd"]) for row in rows])
     predicted = np.array([predict(svm, test_dir / row["filename"]) for row in rows])
+    write_report(actual, predicted, test_dir / report_name)
+
+
+def write_report(actual, predicted, report_path):
     classes = np.union1d(actual, predicted)
 
     precision = []
@@ -40,7 +44,6 @@ def evaluate(test_dir, model_path, predict, report_name):
     )
     report = f"{summary}\n\n{header}\n{class_scores}\n"
 
-    report_path = test_dir / report_name
     report_path.write_text(report, encoding="utf-8")
     print(summary)
     print(f"Saved {report_path}")
