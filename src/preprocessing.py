@@ -11,6 +11,7 @@ import numpy as np
 STANDARD_WIDTH = 600
 TARGET_WIDTH = 256
 TARGET_HEIGHT = 128
+MIN_BANKNOTE_AREA_RATIO = 0.075
 
 
 def order_quad_points(pts: np.ndarray, img_w: int, img_h: int) -> np.ndarray:
@@ -68,8 +69,37 @@ def _warp_quad(
     return warped, ordered
 
 
+def _is_valid_banknote_crop(warped_bgr: np.ndarray) -> bool:
+    """Reject empty desks, 1D wood grain, dark keyboards, and colorless objects."""
+    gray = cv2.cvtColor(warped_bgr, cv2.COLOR_BGR2GRAY)
+    if float(gray.std()) < 28.0:
+        return False
+
+    edge_density = float(np.count_nonzero(cv2.Canny(gray, 80, 180))) / float(gray.size)
+    if edge_density < 0.08:
+        return False
+
+    gx = float(np.abs(cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3)).mean())
+    gy = float(np.abs(cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3)).mean())
+    if max(gx, gy) <= 1e-6 or (min(gx, gy) / max(gx, gy)) < 0.50:
+        return False
+
+    hsv = cv2.cvtColor(warped_bgr, cv2.COLOR_BGR2HSV)
+    s_ch, v_ch = hsv[:, :, 1], hsv[:, :, 2]
+    if float(np.percentile(v_ch, 10)) < 40.0 and float(np.percentile(s_ch, 75)) < 50.0:
+        return False
+
+    if float(np.median(s_ch)) < 18.5:
+        return False
+
+    return True
+
+
 def _find_tier1_quad(
-    canny_closed: np.ndarray, img_w: int, img_h: int
+    canny_closed: np.ndarray,
+    img_w: int,
+    img_h: int,
+    clahe_bgr: Optional[np.ndarray] = None,
 ) -> Optional[np.ndarray]:
     """Tier 1: Find exact 4-corner polygon from Canny + MORPH_CLOSE contours."""
     contours, _ = cv2.findContours(
@@ -81,7 +111,7 @@ def _find_tier1_quad(
     for c in contours:
         hull = cv2.convexHull(c)
         hull_area = cv2.contourArea(hull)
-        if not (0.04 * img_area <= hull_area <= 0.90 * img_area):
+        if not (MIN_BANKNOTE_AREA_RATIO * img_area <= hull_area <= 0.90 * img_area):
             continue
 
         rect = cv2.minAreaRect(hull)
@@ -107,7 +137,12 @@ def _find_tier1_quad(
                 and cv2.isContourConvex(approx)
                 and (cv2.contourArea(approx) / (w * h)) >= 0.78
             ):
-                return approx.reshape(4, 2)
+                quad = approx.reshape(4, 2)
+                if clahe_bgr is not None:
+                    warped_cand, _ = _warp_quad(clahe_bgr, quad, img_w, img_h)
+                    if not _is_valid_banknote_crop(warped_cand):
+                        break
+                return quad
     return None
 
 
@@ -144,7 +179,10 @@ def _fit_quad_from_hull(
 
 
 def _search_tier2_mask(
-    closed_mask: np.ndarray, img_w: int, img_h: int
+    closed_mask: np.ndarray,
+    img_w: int,
+    img_h: int,
+    clahe_bgr: Optional[np.ndarray] = None,
 ) -> Optional[np.ndarray]:
     """Search a closed binary mask for a centered, non-edge-spanning currency hull."""
     contours, _ = cv2.findContours(closed_mask, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
@@ -153,7 +191,7 @@ def _search_tier2_mask(
     img_area = float(img_w * img_h)
     for hull in hulls:
         hull_area = cv2.contourArea(hull)
-        if hull_area < 0.04 * img_area:
+        if hull_area < MIN_BANKNOTE_AREA_RATIO * img_area:
             break
         if hull_area > 0.85 * img_area:
             continue
@@ -180,10 +218,12 @@ def _search_tier2_mask(
             continue
 
         fitted = _fit_quad_from_hull(hull, w, h)
-        if fitted is not None:
-            return fitted
-
-        return cv2.boxPoints(rect)
+        quad = fitted if fitted is not None else cv2.boxPoints(rect)
+        if clahe_bgr is not None:
+            warped_cand, _ = _warp_quad(clahe_bgr, quad, img_w, img_h)
+            if not _is_valid_banknote_crop(warped_cand):
+                continue
+        return quad
     return None
 
 
@@ -214,18 +254,21 @@ def _find_tier2_quad(
     k5 = np.ones((5, 5), np.uint8)
     otsu_clean = cv2.morphologyEx(otsu_mask, cv2.MORPH_OPEN, k5)
     otsu_clean = cv2.morphologyEx(otsu_clean, cv2.MORPH_CLOSE, k5)
-    quad = _search_tier2_mask(otsu_clean, img_w, img_h)
+    quad = _search_tier2_mask(otsu_clean, img_w, img_h, clahe_bgr=clahe_bgr)
     if quad is not None:
         return quad
 
     edges_sensitive = cv2.Canny(blurred_gray, 30, 100)
     combined = cv2.bitwise_or(otsu_clean, edges_sensitive)
     combined_closed = cv2.morphologyEx(combined, cv2.MORPH_CLOSE, k5)
-    return _search_tier2_mask(combined_closed, img_w, img_h)
+    return _search_tier2_mask(combined_closed, img_w, img_h, clahe_bgr=clahe_bgr)
 
 
 def _find_tier3_lab_quad(
-    resized_bgr: np.ndarray, img_w: int, img_h: int
+    resized_bgr: np.ndarray,
+    img_w: int,
+    img_h: int,
+    clahe_bgr: Optional[np.ndarray] = None,
 ) -> Tuple[Optional[np.ndarray], np.ndarray]:
     """Tier 3: Bilateral-smoothed LAB (L+A+B) Canny + RETR_LIST + convexHull."""
     smoothed = cv2.bilateralFilter(resized_bgr, d=9, sigmaColor=75, sigmaSpace=75)
@@ -252,7 +295,7 @@ def _find_tier3_lab_quad(
     img_area = float(img_w * img_h)
     for hull in hulls:
         hull_area = cv2.contourArea(hull)
-        if hull_area < 0.04 * img_area:
+        if hull_area < MIN_BANKNOTE_AREA_RATIO * img_area:
             break
         if hull_area > 0.90 * img_area:
             continue
@@ -274,6 +317,10 @@ def _find_tier3_lab_quad(
 
         fitted = _fit_quad_from_hull(hull, w, h)
         if fitted is not None:
+            if clahe_bgr is not None:
+                warped_cand, _ = _warp_quad(clahe_bgr, fitted, img_w, img_h)
+                if not _is_valid_banknote_crop(warped_cand):
+                    continue
             return fitted, lab_closed
 
     return None, lab_closed
@@ -326,7 +373,7 @@ def preprocess_currency(image: np.ndarray) -> Tuple[np.ndarray, Dict[str, Any]]:
     contour_vis = clahe_bgr.copy()
 
     # Tier 1: Exact 4-corner polygon from Canny
-    tier1_quad = _find_tier1_quad(canny_closed, img_w, img_h)
+    tier1_quad = _find_tier1_quad(canny_closed, img_w, img_h, clahe_bgr=clahe_bgr)
     if tier1_quad is not None:
         tier_label = "tier1_quad"
         warped_img, ordered = _warp_quad(clahe_bgr, tier1_quad, img_w, img_h)
@@ -350,7 +397,9 @@ def preprocess_currency(image: np.ndarray) -> Tuple[np.ndarray, Dict[str, Any]]:
                 )
         else:
             # Tier 3: LAB multi-channel (L+A+B) Canny + convexHull for faded off-center notes
-            tier3_quad, lab_canny = _find_tier3_lab_quad(resized, img_w, img_h)
+            tier3_quad, lab_canny = _find_tier3_lab_quad(
+                resized, img_w, img_h, clahe_bgr=clahe_bgr
+            )
             if tier3_quad is not None:
                 tier_label = "tier1_quad"
                 canny_closed = lab_canny
