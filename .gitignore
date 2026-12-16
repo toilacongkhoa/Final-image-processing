@@ -3,9 +3,13 @@
 __pycache__/
 
 artifacts/models/*
+!/artifacts/models/.gitkeep
 
 data/test/*
+!/data/test/.gitkeep
 data/train/*
+!/data/train/.gitkeep
 data/val/*
+!/data/val/.gitkeep
 
 khoa
