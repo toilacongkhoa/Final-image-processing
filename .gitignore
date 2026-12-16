@@ -1,6 +1,10 @@
 /.codex-lessons.md
 /.venv/
+venv/
 __pycache__/
+*.pyc
+dataset/
+*.zip
 
 artifacts/models/*
 !/artifacts/models/.gitkeep
