@@ -19,5 +19,5 @@ V — 4 khoảng, mỗi khoảng 64 đơn vị: 0–63, ..., 192–255
 
 3. đếm xem mỗi nhóm HSV có bao nhiêu pixel
 
-4. chia các ô histogram chi tổng pixel, sau đó xếp 288 giá trị đã tính là một vector duy nhất
+4. chia các ô histogram chi tổng pixel (chuẩn hóa L1), sau đó xếp 288 giá trị đã tính là một vector duy nhất
 Vị trí của ô [H, S, V] trong vector được tính bằng H * 16 + S * 4 + V

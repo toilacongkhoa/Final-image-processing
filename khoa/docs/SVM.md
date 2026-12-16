@@ -1,10 +1,9 @@
-svm là thuận toán học máy có giám sát, dùng để phân loại
+SVM là thuận toán học máy có giám sát, dùng để phân loại
 ý tưởng: mỗi dữ liệu là một con số, tìm một đường thẳng / mặt phẳng chia nhóm dữ liệu sao cho khoảng cách giữa giữa chúng an toàn(lớn) -> tối đa hóa Margin
 
 Hyperplane: siêu phẳng dùng để phân chia các nhóm dữ liệu
 Margin: Khoảng cách giữa hai biên
 Support Vector: các điểm dữ liệu gần siêu phẳng nhất, quyết định vị trí của đường phân chia
-
 C: mức độ phạt khi dữ liệu vi phạm biên phân lớp
 Gamma: phạm vi ảnh hưởng của từng điểm dữ liệu đối với Kernel RBF
 Degree: bậc của Polynomial Kernel
