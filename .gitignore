@@ -1,10 +1,19 @@
 /.codex-lessons.md
 /.venv/
-.venv/
 venv/
 __pycache__/
 *.pyc
 dataset/
 *.zip
 
+artifacts/models/*
+!/artifacts/models/.gitkeep
 
+data/test/*
+!/data/test/.gitkeep
+data/train/*
+!/data/train/.gitkeep
+data/val/*
+!/data/val/.gitkeep
+
+khoa
