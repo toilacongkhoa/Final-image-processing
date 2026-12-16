@@ -1,2 +1,0 @@
-model,test_images,accuracy,macro_precision,macro_recall,macro_f1
-knn_hsv,99,0.858586,0.881686,0.848477,0.853259
