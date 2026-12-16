@@ -1,7 +1,7 @@
-Accuracy: 65.66%
-Macro Precision: 66.73%
-Macro Recall: 63.75%
-Macro F1: 64.40%
+Accuracy:  65.66%
+Precision: 66.73% (macro)
+Recall:    63.75% (macro)
+Macro F1:  64.40%
 
 Denomination (VND)   Precision      Recall    F1-score
               1000      83.33%     100.00%      90.91%
