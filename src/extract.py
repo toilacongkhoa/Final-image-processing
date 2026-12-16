@@ -1,5 +1,20 @@
+import csv
 import cv2
 import numpy as np
+
+def load_labeled_features(image_dir, extract_features):
+    labels = []
+    features = []
+    with open(str(image_dir) + "/labels.csv", encoding="utf-8-sig", newline="") as labels_file:
+        for row in csv.DictReader(labels_file):
+        # lấy dòng đầu làm tên cột, lưu thành danh sách
+            image_path = str(image_dir) + "/" + row["filename"]
+            labels.append(int(row["denomination_vnd"]))
+            features.append(extract_features(image_path))
+    labels = np.array(labels, dtype=np.int32)
+    features = np.array(features, dtype=np.float32)
+    return labels, features
+# tạo cặp gồm nhãn mệnh giá và vector đặc trưng của ảnh
 
 def l2_normalize(feature_vector):
     vector_norm = np.linalg.norm(feature_vector)

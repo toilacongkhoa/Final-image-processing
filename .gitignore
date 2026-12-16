@@ -1,2 +1,11 @@
 /.codex-lessons.md
 /.venv/
+__pycache__/
+
+artifacts/models/*
+
+data/test/*
+data/train/*
+data/val/*
+
+khoa

@@ -1,17 +1,20 @@
-import argparse
-import csv
-from pathlib import Path
-
-import cv2
 import numpy as np
 
-def evaluate(test_dir, model_path, predict, report_name):
-    with (test_dir / "labels.csv").open(encoding="utf-8-sig", newline="") as file:
-        rows = list(csv.DictReader(file))
+from src.extract import load_labeled_features
+from src.predict import EXTRACTORS, predict_features
 
-    svm = cv2.ml.SVM_load(str(model_path))
-    actual = np.array([int(row["denomination_vnd"]) for row in rows])
-    predicted = np.array([predict(svm, test_dir / row["filename"]) for row in rows])
+def evaluate(test_dir, model_name, model_dir, report_dir):
+    _, feature_name = model_name.split("_", 1)
+    actual, test_features = load_labeled_features(test_dir, EXTRACTORS[feature_name])
+
+    predicted_labels = []
+    for features in test_features:
+        predicted_labels.append(predict_features(features, model_name, model_dir))
+    predicted = np.array(predicted_labels)
+
+    write_report(actual, predicted, str(report_dir) + "/" + model_name + "-results.txt")
+
+def write_report(actual, predicted, report_path):
     classes = np.union1d(actual, predicted)
 
     precision = []
@@ -40,20 +43,7 @@ def evaluate(test_dir, model_path, predict, report_name):
     )
     report = f"{summary}\n\n{header}\n{class_scores}\n"
 
-    report_path = test_dir / report_name
-    report_path.write_text(report, encoding="utf-8")
+    with open(report_path, "w", encoding="utf-8") as report_file:
+        report_file.write(report)
     print(summary)
     print(f"Saved {report_path}")
-
-
-def read_test_dir(description):
-    parser = argparse.ArgumentParser(description=description)
-    parser.add_argument("test_dir", type=Path)
-    return parser.parse_args().test_dir
-
-
-if __name__ == "__main__":
-    from predict_svm import MODEL_PATH, predict
-
-    test_dir = read_test_dir("Evaluate HOG + SVM on labeled test images.")
-    evaluate(test_dir, MODEL_PATH, predict, "svm-results.txt")
