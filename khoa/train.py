@@ -1,37 +1,53 @@
-import argparse
 import csv
-from pathlib import Path
-
 import cv2
 import numpy as np
 
 from extract import extract_hog_hsv, extract_hog, extract_hsv
 
+import argparse
+from pathlib import Path
 
-def train_svm(train_dir, output_dir):
-    with (train_dir / "labels.csv").open(encoding="utf-8-sig", newline="") as file:
+def _train_model(train_dir, model_path, extractor):
+    with open(train_dir / "labels.csv", encoding="utf-8-sig", newline="") as file:
         rows = list(csv.DictReader(file))
+    # lấy dòng đầu làm tên cột, lưu thành danh sách
 
-    images = [train_dir / row["filename"] for row in rows]
-    labels = np.array([int(row["denomination_vnd"]) for row in rows], dtype=np.int32)
-    output_dir.mkdir(parents=True, exist_ok=True)
+    label_list = []
+    feature_list = []
+    for row in rows:
+        label_list.append(int(row["denomination_vnd"]))
+        feature_list.append(extractor(train_dir / row["filename"]))
+    label_list = np.array(label_list, dtype=np.int32)
+    feature_list = np.array(feature_list, dtype=np.float32)
+    # tạo cặp gồm nhãn mệnh giá và vector đặc trưng của ảnh để huấn luyện
 
-    extractors = {
-        "hog": extract_hog,
-        "hsv": extract_hsv,
-        "hog_hsv": extract_hog_hsv,
-    }
-    for name, extractor in extractors.items():
-        features = np.array([extractor(image) for image in images], dtype=np.float32)
+    svm = cv2.ml.SVM_create()
+    svm.setType(cv2.ml.SVM_C_SVC)
+    # Phân loại có giám sát, dùng tham số C để điều chỉnh mức phạt lỗi.
 
-        svm = cv2.ml.SVM_create()
-        svm.setType(cv2.ml.SVM_C_SVC)
-        svm.setKernel(cv2.ml.SVM_LINEAR)
-        svm.train(features, cv2.ml.ROW_SAMPLE, labels)
+    svm.setKernel(cv2.ml.SVM_LINEAR)
+    # Học ranh giới tuyến tính từ vector đặc trưng.
 
-        model_path = output_dir / f"svm_{name}.xml"
-        svm.save(str(model_path))
-        print(f"Saved {model_path} ({len(labels)} images, {features.shape[1]} features)")
+    svm.train(feature_list, cv2.ml.ROW_SAMPLE, label_list)
+    # huấn luyện mô hình, mỗi hàng trong feature_list là vector của một ảnh, còn label_list chứa mệnh giá thật theo cùng thứ tự.
+
+    model_path.parent.mkdir(parents=True, exist_ok=True)
+    # tạo thư mục chứa file mô hình
+
+    svm.save(str(model_path))
+    print(f"Saved {model_path} ({len(label_list)} images, {feature_list.shape[1]} features)")
+
+
+def train_hog(train_dir, output_dir):
+    _train_model(train_dir, output_dir / "svm_hog.xml", extract_hog)
+
+
+def train_hsv(train_dir, output_dir):
+    _train_model(train_dir, output_dir / "svm_hsv.xml", extract_hsv)
+
+
+def train_hog_hsv(train_dir, output_dir):
+    _train_model(train_dir, output_dir / "svm_hog_hsv.xml", extract_hog_hsv)
 
 
 if __name__ == "__main__":
@@ -41,4 +57,6 @@ if __name__ == "__main__":
     parser.add_argument("--output-dir", type=Path, default=project_dir / "train-samples")
     args = parser.parse_args()
 
-    train_svm(args.train_dir, args.output_dir)
+    train_hog(args.train_dir, args.output_dir)
+    train_hsv(args.train_dir, args.output_dir)
+    train_hog_hsv(args.train_dir, args.output_dir)

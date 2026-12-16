@@ -21,3 +21,5 @@ giả sử: 1 block 4 cell, có 9 hướng
 
 giả sử: 1 block có 36 số. Nếu ảnh có 2 block
 -> [36 số của block 1 | 36 số của block 2]
+
+HOG dùng 128×64 vì đây là kích thước cân bằng giữa độ chi tiết và số chiều. Nó đủ bố cục để phân biệt mệnh giá, chịu được ảnh cắt lệch, và 3.780 chiều vẫn vừa sức SVM/KNN với khoảng 2.000 ảnh train
