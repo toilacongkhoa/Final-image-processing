@@ -1,0 +1,499 @@
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&display=swap');
+
+/* Full-bleed edge-to-edge viewport */
+.stApp {
+    color: #F8FAFC;
+}
+header[data-testid="stHeader"],
+[data-testid="stSidebar"],
+[data-testid="stSidebarCollapsedControl"],
+#MainMenu,
+footer {
+    display: none !important;
+}
+.block-container,
+[data-testid="stMain"],
+[data-testid="stMainBlockContainer"],
+[data-testid="stAppViewBlockContainer"] {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+[data-testid="stMainBlockContainer"] > div > [data-testid="stVerticalBlock"] {
+    gap: 0 !important;
+    row-gap: 0 !important;
+}
+
+/* Left rail: full height flush left, top, bottom */
+.st-key-left_rail {
+    background: linear-gradient(180deg, rgba(16, 28, 66, 0.96) 0%, rgba(42, 28, 76, 0.96) 60%, rgba(66, 30, 80, 0.96) 100%);
+    min-height: 100vh;
+    padding: 1.4rem 1.35rem 2rem 1.35rem;
+    border-right: 1px solid rgba(194, 62, 115, 0.35);
+}
+
+/* Top-left logo inside left rail (transparent, no outer white box) */
+.top-left-brand {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    margin-bottom: 1.35rem;
+}
+.top-left-brand img {
+    height: 68px;
+    width: auto;
+    display: block;
+    filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.32));
+}
+
+/* Left rail title: Chakra Petch Bold + subtle white -> pale gold/rose gradient */
+h1.app-title-left,
+.stMarkdown h1.app-title-left {
+    font-family: 'Chakra Petch', sans-serif !important;
+    font-size: 66px !important;
+    font-weight: 700 !important;
+    line-height: 1.08 !important;
+    letter-spacing: 0.04em !important;
+    margin: 0 0 1.4rem 0 !important;
+    padding: 0 !important;
+    background: linear-gradient(135deg, #FFFFFF 0%, #FDE68A 48%, #F9A8D4 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    filter: drop-shadow(0 3px 12px rgba(194, 62, 115, 0.45));
+}
+
+/* Left rail soft dark cards */
+.st-key-rail_model_card,
+.st-key-rail_options_card {
+    background: rgba(29, 53, 109, 0.48);
+    border: 1px solid rgba(194, 62, 115, 0.42) !important;
+    border-radius: 14px !important;
+    padding: 1rem 1.05rem !important;
+    margin-bottom: 0.95rem;
+}
+.rail-card-title {
+    font-size: 1.005rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #F472B6;
+    margin: 0 0 0.65rem 0;
+}
+.st-key-left_rail .stCheckbox label p,
+.st-key-left_rail [data-testid="stSelectbox"] *:not(svg):not(path),
+.st-key-left_rail div[data-baseweb="select"] *:not(svg):not(path) {
+    font-size: 1.145rem !important;
+    line-height: 1.45 !important;
+}
+
+/* Right workspace occupying all remaining screen */
+.st-key-right_workspace {
+    min-height: 100vh;
+    padding: 1.25rem 2.2rem 1.4rem 2.2rem;
+}
+
+/* Bright text on dark background */
+.stCheckbox label p,
+.stSelectbox label p,
+.stSlider label p,
+.stFileUploader label p,
+.stCameraInput label p,
+.stMarkdown p {
+    color: #F8FAFC !important;
+    font-weight: 500;
+}
+div[data-baseweb="select"] > div {
+    background-color: rgba(82, 54, 111, 0.72) !important;
+    border: 1px solid rgba(194, 62, 115, 0.65) !important;
+    border-radius: 10px !important;
+    color: #FFFFFF !important;
+    min-height: 44px !important;
+}
+div[data-baseweb="select"] div,
+div[data-baseweb="select"] span {
+    color: #FFFFFF !important;
+    font-weight: 600 !important;
+}
+
+/* Selectbox dropdown portal (renders outside left_rail) */
+[data-baseweb="popover"] ul[role="listbox"],
+[data-testid="stSelectboxVirtualDropdown"] {
+    background-color: #1D2D5E !important;
+    border: 1px solid rgba(194, 62, 115, 0.65) !important;
+    border-radius: 10px !important;
+}
+[data-baseweb="popover"] [role="option"],
+[data-baseweb="popover"] [role="option"] *:not(svg):not(path),
+[data-testid="stSelectboxVirtualDropdown"] li,
+[data-testid="stSelectboxVirtualDropdown"] li *:not(svg):not(path),
+[data-testid="stSelectboxVirtualDropdown"] *:not(svg):not(path) {
+    font-size: 1.145rem !important;
+    font-weight: 600 !important;
+    color: #FFFFFF !important;
+    line-height: 1.45 !important;
+}
+[data-baseweb="popover"] [role="option"][aria-selected="true"],
+[data-baseweb="popover"] [role="option"]:hover {
+    background-color: rgba(194, 62, 115, 0.45) !important;
+}
+
+/* Centered top mode segmented bar (Streamlit 1.68 uses stButtonGroup) */
+[data-testid="stButtonGroup"] {
+    margin: 0 auto 0.85rem auto !important;
+    display: flex !important;
+    justify-content: center !important;
+}
+[data-testid="stButtonGroup"] > div {
+    background: rgba(20, 34, 78, 0.88) !important;
+    border: 1.5px solid rgba(194, 62, 115, 0.65) !important;
+    border-radius: 14px !important;
+    padding: 0.3rem !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+}
+[data-testid="stButtonGroup"] button,
+[data-testid="stButtonGroup"] button p,
+[data-testid="stButtonGroup"] button span,
+[data-testid="stButtonGroup"] button div {
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+    font-size: 1.18rem !important;
+    color: #E2E8F0 !important;
+}
+[data-testid="stButtonGroup"] button {
+    min-height: 46px !important;
+    padding: 0.55rem 1.35rem !important;
+}
+[data-testid="stButtonGroup"] button[aria-pressed="true"],
+[data-testid="stButtonGroup"] button[aria-checked="true"],
+[data-testid="stButtonGroup"] button[data-selected="true"],
+[data-testid="stButtonGroup"] button[data-testid="stBaseButton-segmented_controlActive"] {
+    background: linear-gradient(135deg, #C23E73 0%, #86396E 100%) !important;
+    box-shadow: 0 4px 14px rgba(194, 62, 115, 0.55) !important;
+}
+[data-testid="stButtonGroup"] button[aria-pressed="true"] p,
+[data-testid="stButtonGroup"] button[aria-pressed="true"] span,
+[data-testid="stButtonGroup"] button[aria-checked="true"] p,
+[data-testid="stButtonGroup"] button[aria-checked="true"] span,
+[data-testid="stButtonGroup"] button[data-selected="true"] p,
+[data-testid="stButtonGroup"] button[data-selected="true"] span,
+[data-testid="stButtonGroup"] button[data-testid="stBaseButton-segmented_controlActive"] p,
+[data-testid="stButtonGroup"] button[data-testid="stBaseButton-segmented_controlActive"] span {
+    color: #FFFFFF !important;
+}
+
+/* Upload label row + right-aligned refresh icon */
+.upload-hint-text {
+    color: #E2E8F0;
+    font-size: 1.085rem;
+    font-weight: 600;
+    padding-top: 0.45rem;
+}
+.st-key-right_workspace .st-key-refresh_btn button,
+.st-key-right_workspace .st-key-refresh_btn button span {
+    font-size: 1.4rem !important;
+}
+.st-key-right_workspace .st-key-refresh_btn button {
+    background: rgba(20, 34, 78, 0.86) !important;
+    border: 1.5px solid rgba(194, 62, 115, 0.7) !important;
+    border-radius: 11px !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    width: 48px !important;
+    padding: 0 !important;
+    color: #FFFFFF !important;
+    margin-left: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+.st-key-right_workspace .st-key-refresh_btn button:hover {
+    background: linear-gradient(135deg, #C23E73 0%, #86396E 100%) !important;
+    border-color: #F472B6 !important;
+}
+
+/* Expansive dashed upload zone occupying most of right workspace */
+[data-testid="stFileUploaderDropzone"] {
+    background: rgba(16, 28, 66, 0.52);
+    border: 2px dashed rgba(194, 62, 115, 0.82);
+    border-radius: 16px;
+    min-height: 62vh;
+    display: flex !important;
+    flex-direction: column-reverse !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0.9rem !important;
+    padding: 2rem 1.5rem !important;
+    color: #FFFFFF;
+}
+[data-testid="stFileUploaderDropzone"] > * {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    width: auto !important;
+    margin: 0 !important;
+}
+[data-testid="stFileUploaderDropzoneInstructions"] {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    margin: 0 !important;
+}
+[data-testid="stFileUploaderDropzone"]:hover {
+    background: rgba(82, 54, 111, 0.52);
+    border-color: #F472B6;
+}
+[data-testid="stFileUploaderDropzone"] small,
+[data-testid="stFileUploaderDropzone"] span {
+    color: #F3E8FF !important;
+    font-size: 1.105rem !important;
+}
+[data-testid="stFileUploaderDropzone"] button,
+[data-testid="stFileUploaderDropzone"] button p,
+[data-testid="stFileUploaderDropzone"] button span {
+    font-size: 1.125rem !important;
+    font-weight: 700 !important;
+    color: #FFFFFF !important;
+}
+[data-testid="stFileUploaderDropzone"] button {
+    padding: 0.5rem 1.35rem !important;
+    border-radius: 10px !important;
+    background: rgba(42, 28, 76, 0.88) !important;
+    border: 1.5px solid rgba(194, 62, 115, 0.85) !important;
+}
+[data-testid="stFileUploaderDropzone"] button:hover {
+    background: linear-gradient(135deg, #C23E73 0%, #86396E 100%) !important;
+    border-color: #F472B6 !important;
+}
+
+/* Compact upload dropzone when preview image is shown */
+.has-preview-dropzone [data-testid="stFileUploaderDropzone"] {
+    min-height: 92px !important;
+    padding: 0.85rem 1.2rem !important;
+    flex-direction: row !important;
+}
+
+/* Webcam frame: large, uncropped full view, hugging natural camera aspect ratio */
+[data-testid="stCameraInput"] {
+    background: rgba(16, 28, 66, 0.56);
+    border: 1.5px solid rgba(194, 62, 115, 0.65);
+    border-radius: 16px;
+    padding: 0.65rem 0.75rem;
+    width: fit-content !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+}
+[data-testid="stCameraInput"] > div,
+[data-testid="stCameraInputWebcamComponent"],
+[data-testid="stCameraInputWebcamStyledBox"] {
+    width: auto !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+}
+[data-testid="stCameraInput"] video,
+[data-testid="stCameraInput"] img {
+    width: auto !important;
+    max-width: 100% !important;
+    height: 54vh !important;
+    max-height: 54vh !important;
+    object-fit: contain !important;
+    border-radius: 12px !important;
+    display: block !important;
+    margin: 0 auto !important;
+}
+[data-testid="stCameraInputButton"] {
+    font-size: 0 !important;
+    color: transparent !important;
+    width: 52px !important;
+    height: 52px !important;
+    min-height: 52px !important;
+    border-radius: 999px !important;
+    margin: 0.45rem auto 0.15rem auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: linear-gradient(135deg, #C23E73 0%, #86396E 100%) !important;
+    border: 2.5px solid rgba(255, 255, 255, 0.9) !important;
+    box-shadow: 0 8px 22px rgba(194, 62, 115, 0.52) !important;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+[data-testid="stCameraInputButton"]:hover {
+    transform: scale(1.06);
+    box-shadow: 0 10px 26px rgba(244, 114, 182, 0.65) !important;
+}
+[data-testid="stCameraInputButton"]::before {
+    content: "";
+    width: 24px;
+    height: 24px;
+    display: block;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23FFFFFF' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E");
+}
+
+/* Preview image container height cap */
+.preview-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0.45rem 0 0.2rem 0;
+}
+.preview-box img {
+    max-height: 44vh;
+    max-width: 100%;
+    object-fit: contain;
+    border-radius: 14px;
+    border: 1.5px solid rgba(194, 62, 115, 0.65);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+.preview-caption {
+    color: #F3E8FF;
+    font-size: 1.025rem;
+    font-weight: 600;
+    margin-top: 0.35rem;
+}
+
+/* Centered compact action buttons at bottom */
+.stButton > button[kind="primary"],
+.stButton > button[kind="primary"] p,
+.stButton > button[kind="primary"] span,
+.stButton > button[kind="primary"] [data-testid="stMarkdownContainer"] {
+    font-weight: 800 !important;
+    font-size: 1.165rem !important;
+    color: #FFFFFF !important;
+}
+.stButton > button[kind="primary"] {
+    background: linear-gradient(135deg, #C23E73 0%, #86396E 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    border-radius: 10px !important;
+    padding: 0.48rem 1.15rem !important;
+    min-height: 44px !important;
+    box-shadow: 0 6px 18px rgba(194, 62, 115, 0.42);
+    transition: all 0.18s ease;
+}
+.stButton > button[kind="primary"]:hover {
+    background: linear-gradient(135deg, #D94E86 0%, #9E4582 100%) !important;
+    transform: translateY(-1px);
+}
+.stButton > button[kind="secondary"],
+.stButton > button[kind="secondary"] p,
+.stButton > button[kind="secondary"] span,
+.stButton > button[kind="secondary"] [data-testid="stMarkdownContainer"] {
+    font-weight: 700 !important;
+    font-size: 1.155rem !important;
+    color: #FFFFFF !important;
+}
+.stButton > button[kind="secondary"] {
+    background: rgba(42, 28, 76, 0.85) !important;
+    border: 1.5px solid #C23E73 !important;
+    border-radius: 10px !important;
+    padding: 0.48rem 1.1rem !important;
+    min-height: 44px !important;
+}
+
+/* High-contrast Alert formatting */
+[data-testid="stAlert"] {
+    border-radius: 12px !important;
+    border-width: 1.5px !important;
+    border-left-width: 6px !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+}
+[data-testid="stAlert"] p {
+    color: #FFFFFF !important;
+    font-weight: 600 !important;
+}
+
+/* Floating modal dialog styling */
+div[data-testid="stDialog"] div[role="dialog"] {
+    background: linear-gradient(160deg, #1D356D 0%, #3E2A68 55%, #52366F 100%) !important;
+    border: 2px solid #C23E73 !important;
+    border-radius: 22px !important;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68) !important;
+    color: #FFFFFF !important;
+    min-height: 74vh !important;
+    padding-bottom: 2.2rem !important;
+}
+div[data-testid="stDialog"] h2,
+div[data-testid="stDialog"] button[aria-label="Close"] {
+    color: #FFFFFF !important;
+}
+
+/* Highlighted prediction banner inside modal */
+.modal-hero-result {
+    background: linear-gradient(135deg, rgba(134, 57, 110, 0.68) 0%, rgba(194, 62, 115, 0.58) 100%);
+    border: 1.5px solid rgba(251, 207, 232, 0.48);
+    border-radius: 18px;
+    padding: 2.1rem 1.8rem;
+    text-align: center;
+    margin-top: 0.4rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.30);
+}
+.modal-result-label {
+    font-size: 0.975rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #FDE68A;
+    margin-bottom: 0.3rem;
+}
+.modal-denom-value {
+    font-size: clamp(2.325rem, 4vw, 3.225rem);
+    font-weight: 900;
+    color: #FFFFFF;
+    text-shadow: 0 4px 18px rgba(194, 62, 115, 0.78);
+    line-height: 1.15;
+}
+.modal-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem;
+    margin-top: 0.85rem;
+}
+.meta-badge {
+    background: rgba(29, 53, 109, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #FFFFFF;
+    border-radius: 999px;
+    padding: 0.3rem 0.9rem;
+    font-size: 0.945rem;
+    font-weight: 700;
+}
+
+/* Stage gallery cards inside dialog */
+.stage-heading {
+    font-size: 1.075rem;
+    font-weight: 700;
+    color: #F8FAFC;
+    margin: 1.1rem 0 0.85rem 0;
+}
+.stage-card {
+    background: rgba(29, 53, 109, 0.78);
+    border: 1.5px solid #86396E;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+}
+.stage-card img {
+    width: 100%;
+    height: 165px;
+    object-fit: contain;
+    background: #142550;
+    display: block;
+    padding: 0.35rem;
+}
+.stage-caption {
+    background: linear-gradient(90deg, #52366F 0%, #86396E 100%);
+    color: #FFFFFF;
+    font-size: 0.885rem;
+    font-weight: 700;
+    text-align: center;
+    padding: 0.42rem 0.45rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
