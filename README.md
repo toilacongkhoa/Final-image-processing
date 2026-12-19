@@ -18,3 +18,17 @@ python main.py
 ```
 
 `main.py` đánh giá 6 mô hình đã lưu trên 99 ảnh test và ghi kết quả vào `artifacts/reports/`.
+
+
+## Chạy giao diện Web Demo (VND Scanner)
+
+Sau khi hoàn thành các bước cài đặt môi trường và tải mô hình vào `artifacts/models/` ở trên, chạy ứng dụng web bằng Streamlit:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+streamlit run app.py
+```
+
+*(Hoặc chạy trực tiếp không cần kích hoạt trước: `.\.venv\Scripts\python.exe -m streamlit run app.py`.)*
+
+Giao diện `app.py` hỗ trợ nạp ảnh, chụp qua Webcam hoặc chọn khung hình từ Video; cho phép chọn 1 trong 6 mô hình (`SVM` / `KNN`), xem 5 bước xử lý trung gian, và có tùy chọn bỏ qua tiền xử lý khi thử nghiệm trực tiếp ảnh chuẩn `256 × 128` trong `data/test/`.
