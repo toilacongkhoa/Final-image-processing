@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import html
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import streamlit as st
@@ -21,13 +21,13 @@ from ui.pipeline import (
     STYLES_PATH,
     TIER_LABELS,
     bgr_to_rgb,
-    compute_input_signature,
+    compute_image_signature,
     decode_image_bytes,
     encode_image_data_uri,
     format_vnd,
     load_base64_asset,
     read_video_frame,
-    run_pipeline,
+    run_multi_model_pipeline,
 )
 
 
@@ -92,26 +92,49 @@ def render_intermediate_gallery(result: Dict[str, Any]) -> None:
 
 
 @st.dialog("KẾT QUẢ NHẬN DẠNG MỆNH GIÁ TIỀN", width="large")
-def show_result_dialog(result: Dict[str, Any], model_name: str, show_intermediate: bool) -> None:
-    """Display recognition result in a prominent floating modal dialog."""
-    denomination = result["denomination"]
+def show_result_dialog(result: Dict[str, Any]) -> None:
+    """Display recognition results for one or more selected models in a modal dialog."""
+    predictions = result.get("predictions", [])
     tier_key = str(result["debug"].get("tier", "tier3_fallback"))
     tier_desc = TIER_LABELS.get(tier_key, tier_key)
 
-    st.markdown(
-        f"""
-        <div class="modal-hero-result">
-            <div class="modal-result-label">Mệnh giá dự đoán</div>
-            <div class="modal-denom-value">{format_vnd(denomination)}</div>
-            <div class="modal-meta-row">
-                <span class="meta-badge">Mô hình: {model_name.upper()}</span>
-                <span class="meta-badge">Thời gian: {result['elapsed_ms']:.0f} ms</span>
-                <span class="meta-badge">{tier_desc}</span>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    if len(predictions) == 1:
+        pred = predictions[0]
+        banner_body = (
+            f'<div class="modal-result-label">Mệnh giá dự đoán</div>'
+            f'<div class="modal-denom-value">{format_vnd(pred["denomination"])}</div>'
+            f'<div class="modal-meta-row">'
+            f'<span class="meta-badge">Mô hình: {pred["label"]}</span>'
+            f'<span class="meta-badge">Thời gian: {result["elapsed_ms"]:.0f} ms</span>'
+            f'<span class="meta-badge">{tier_desc}</span>'
+            f"</div>"
+        )
+    else:
+        unique_denoms = {p["denomination"] for p in predictions}
+        consensus_badge = (
+            f"Đồng thuận: {format_vnd(next(iter(unique_denoms)))}"
+            if len(unique_denoms) == 1
+            else "Các mô hình cho kết quả khác nhau"
+        )
+        cards_html = "".join(
+            f'<div class="model-pred-card">'
+            f'<div class="model-pred-name">{html.escape(p["label"])}</div>'
+            f'<div class="model-pred-denom">{format_vnd(p["denomination"])}</div>'
+            f'<div class="model-pred-time">Thời gian: {p["elapsed_ms"]:.0f} ms</div>'
+            f"</div>"
+            for p in predictions
+        )
+        banner_body = (
+            f'<div class="modal-result-label">Kết quả đối chiếu {len(predictions)} mô hình</div>'
+            f'<div class="modal-meta-row" style="margin-top:0.2rem;">'
+            f'<span class="meta-badge">{consensus_badge}</span>'
+            f'<span class="meta-badge">Tổng thời gian: {result["elapsed_ms"]:.0f} ms</span>'
+            f'<span class="meta-badge">{tier_desc}</span>'
+            f"</div>"
+            f'<div class="multi-results-grid">{cards_html}</div>'
+        )
+
+    st.markdown(f'<div class="modal-hero-result">{banner_body}</div>', unsafe_allow_html=True)
 
     improvement = result["improvement"]
     if improvement is not None:
@@ -119,8 +142,21 @@ def show_result_dialog(result: Dict[str, Any], model_name: str, show_intermediat
         msg = f"{improvement.get('label', '')}" + (f" — {reason}" if reason else "")
         (st.success if improvement.get("is_authentic", True) else st.error)(msg)
 
+    st.session_state.setdefault("show_intermediate", True)
+    show_intermediate = st.checkbox(
+        "Hiển thị 5 bước xử lý trung gian",
+        key="show_intermediate",
+    )
+
     if show_intermediate:
         render_intermediate_gallery(result)
+    else:
+        st.markdown(
+            "<style>div[data-testid='stDialog'] div[role='dialog']{"
+            "min-height:auto!important;padding-bottom:1.5rem!important;"
+            "}</style>",
+            unsafe_allow_html=True,
+        )
 
 
 def render_input_widget(input_mode: str, reset_counter: int) -> Tuple[Optional[np.ndarray], str]:
@@ -181,33 +217,27 @@ def render_input_widget(input_mode: str, reset_counter: int) -> Tuple[Optional[n
     return frame_bgr, uploaded_vid.name
 
 
-def render_left_rail() -> Tuple[str, bool, bool]:
-    """Render branding, model selector, and display options in the left rail."""
+def render_left_rail() -> List[str]:
+    """Render branding and multi-select model checkboxes in the left rail."""
+    selected_models: List[str] = []
     with st.container(key="left_rail", border=False):
         render_top_left_logo()
         st.markdown('<h1 class="app-title-left">VND SCANNER</h1>', unsafe_allow_html=True)
 
         with st.container(key="rail_model_card", border=True):
             st.markdown('<div class="rail-card-title">MÔ HÌNH NHẬN DẠNG</div>', unsafe_allow_html=True)
-            selected_model = st.selectbox(
-                "Chọn mô hình",
-                options=MODEL_NAMES,
-                index=MODEL_NAMES.index("svm_hog_hsv"),
-                format_func=lambda m: MODEL_LABELS.get(m, m),
-                label_visibility="collapsed",
-            )
-
-        with st.container(key="rail_options_card", border=True):
-            st.markdown('<div class="rail-card-title">KIỂU HIỂN THỊ & XỬ LÝ</div>', unsafe_allow_html=True)
-            show_intermediate = st.checkbox("Hiển thị ảnh trung gian từng bước", value=True)
-            skip_preprocessing = st.checkbox(
-                "Ảnh đầu vào đã cắt & duỗi phẳng sẵn (256×128)",
-                value=False,
-                help="Chỉ bật khi test trực tiếp ảnh đã qua tiền xử lý trong data/test/.",
-            )
+            for model_name in MODEL_NAMES:
+                checked = st.checkbox(
+                    MODEL_LABELS.get(model_name, model_name),
+                    value=(model_name == "svm_hog_hsv"),
+                    key=f"model_chk_{model_name}",
+                    width="stretch",
+                )
+                if checked:
+                    selected_models.append(model_name)
 
         inject_custom_styles()
-    return selected_model, show_intermediate, skip_preprocessing
+    return selected_models
 
 
 def render_preview(input_bgr: np.ndarray, source_name: str) -> None:
@@ -239,7 +269,7 @@ def main() -> None:
 
     col_left, col_right = st.columns([0.92, 2.78], gap=None)
     with col_left:
-        selected_model, show_intermediate, skip_preprocessing = render_left_rail()
+        selected_models = render_left_rail()
 
     with col_right:
         with st.container(key="right_workspace", border=False):
@@ -269,7 +299,7 @@ def main() -> None:
                 )
             with refresh_col:
                 if st.button("", icon=":material/refresh:", key="refresh_btn", help="Làm mới trang & xóa dữ liệu đang nạp"):
-                    st.session_state.pop("last_input_sig", None)
+                    st.session_state.pop("last_image_sig", None)
                     st.session_state.pop("last_result", None)
                     st.session_state["reset_counter"] += 1
                     st.rerun()
@@ -299,25 +329,28 @@ def main() -> None:
                 if run_clicked:
                     st.warning("⚠️ Chưa có dữ liệu đầu vào: Vui lòng tải ảnh, chụp bằng Webcam hoặc nạp Video trước khi nhấn Nhận dạng.")
                 elif reopen_clicked and "last_result" in st.session_state:
-                    saved = st.session_state["last_result"]
-                    show_result_dialog(saved["result"], saved["model"], show_intermediate)
+                    show_result_dialog(st.session_state["last_result"])
                 return
 
-            current_sig = compute_input_signature(input_bgr, source_name, selected_model, skip_preprocessing)
-            if run_clicked or current_sig != st.session_state.get("last_input_sig"):
-                try:
-                    with st.spinner(f"Đang phân tích `{source_name}` bằng mô hình {selected_model}..."):
-                        result = run_pipeline(input_bgr, selected_model, skip_preprocessing)
-                    st.session_state["last_input_sig"] = current_sig
-                    st.session_state["last_result"] = {"result": result, "model": selected_model}
-                    show_result_dialog(result, selected_model, show_intermediate)
-                except FileNotFoundError as exc:
-                    st.error(f"⚠️ Thiếu mô hình: {exc}")
-                except Exception as exc:
-                    st.error(f"⚠️ Đã xảy ra lỗi khi xử lý ảnh: {exc}")
+            image_sig = compute_image_signature(input_bgr, source_name)
+            is_new_image = image_sig != st.session_state.get("last_image_sig")
+
+            if run_clicked or is_new_image:
+                if not selected_models:
+                    st.warning("⚠️ Chưa chọn mô hình: Vui lòng tích ít nhất 1 mô hình ở cột bên trái.")
+                else:
+                    try:
+                        with st.spinner(f"Đang phân tích `{source_name}` bằng {len(selected_models)} mô hình..."):
+                            result = run_multi_model_pipeline(input_bgr, selected_models)
+                        st.session_state["last_image_sig"] = image_sig
+                        st.session_state["last_result"] = result
+                        show_result_dialog(result)
+                    except FileNotFoundError as exc:
+                        st.error(f"⚠️ Thiếu mô hình: {exc}")
+                    except Exception as exc:
+                        st.error(f"⚠️ Đã xảy ra lỗi khi xử lý ảnh: {exc}")
             elif reopen_clicked and "last_result" in st.session_state:
-                saved = st.session_state["last_result"]
-                show_result_dialog(saved["result"], saved["model"], show_intermediate)
+                show_result_dialog(st.session_state["last_result"])
 
 
 if __name__ == "__main__":

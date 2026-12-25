@@ -8,7 +8,7 @@ import os
 import tempfile
 import time
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import cv2
 import numpy as np
@@ -44,7 +44,7 @@ TIER_LABELS: Dict[str, str] = {
     "tier1_quad": "Tier 1 – Tách khung đa giác 4 góc (Canny / LAB)",
     "tier2_color_rect": "Tier 2 – Phân đoạn vùng màu LAB + Otsu",
     "tier3_fallback": "Tier 3 – Dự phòng (xoay & chuẩn hóa kích thước)",
-    "skipped": "Bỏ qua tiền xử lý (ảnh đã chuẩn 256×128)",
+    "auto_normalized": "Ảnh đã đạt chuẩn 256×128 (nhận dạng trực tiếp)",
 }
 
 
@@ -137,30 +137,42 @@ def load_cached_classifier(model_name: str, model_dir_str: str) -> Tuple[str, An
     return classifier_type, cv2.ml.KNearest_load(str(model_path))
 
 
-def predict_denomination_from_bgr(
-    warped_bgr: np.ndarray, model_name: str, model_dir: Path
-) -> int:
-    """Extract features from a 256x128 BGR image and predict denomination in VND."""
-    _, feature_name = model_name.split("_", 1)
-    extractor = EXTRACTORS[feature_name]
-
+def extract_features_for_names(
+    warped_bgr: np.ndarray, feature_names: Sequence[str]
+) -> Dict[str, np.ndarray]:
+    """Extract each requested feature vector once from a 256x128 BGR image."""
+    unique_names = list(dict.fromkeys(feature_names))
     temp_path = ""
     try:
         with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as tmp:
             temp_path = tmp.name
         if not cv2.imwrite(temp_path, warped_bgr):
             raise RuntimeError("Không thể ghi ảnh tạm để trích xuất đặc trưng.")
-        features = extractor(temp_path).reshape(1, -1)
+        return {name: EXTRACTORS[name](temp_path).reshape(1, -1) for name in unique_names}
     finally:
         if temp_path and os.path.exists(temp_path):
             os.remove(temp_path)
 
+
+def predict_from_feature_vector(
+    features: np.ndarray, model_name: str, model_dir: Path
+) -> int:
+    """Predict denomination in VND from a precomputed feature vector."""
     classifier_type, model = load_cached_classifier(model_name, str(model_dir))
     if classifier_type == "svm":
         _, labels = model.predict(features)
     else:
         _, labels, _, _ = model.findNearest(features, model.getDefaultK())
     return int(labels[0, 0])
+
+
+def predict_denomination_from_bgr(
+    warped_bgr: np.ndarray, model_name: str, model_dir: Path
+) -> int:
+    """Extract features from a 256x128 BGR image and predict denomination in VND."""
+    _, feature_name = model_name.split("_", 1)
+    feature_map = extract_features_for_names(warped_bgr, [feature_name])
+    return predict_from_feature_vector(feature_map[feature_name], model_name, model_dir)
 
 
 def run_optional_improvement(
@@ -175,43 +187,78 @@ def run_optional_improvement(
     return check_authenticity(warped_bgr, denomination)
 
 
-def run_pipeline(
-    input_bgr: np.ndarray, model_name: str, skip_preprocessing: bool
-) -> Dict[str, Any]:
-    """Run preprocessing, denomination prediction, and optional Task 1.4 hook."""
-    start_time = time.perf_counter()
+def is_normalized_banknote(image_bgr: np.ndarray) -> bool:
+    """Return True if image already matches SV1's normalized 256x128 output."""
+    return image_bgr.shape[:2] == (TARGET_HEIGHT, TARGET_WIDTH)
 
-    if skip_preprocessing:
-        warped_img = cv2.resize(
-            input_bgr, (TARGET_WIDTH, TARGET_HEIGHT), interpolation=cv2.INTER_AREA
-        )
+
+def run_multi_model_pipeline(
+    input_bgr: np.ndarray, model_names: Sequence[str]
+) -> Dict[str, Any]:
+    """Run preprocessing once and predict across all selected models."""
+    if not model_names:
+        raise ValueError("Vui lòng chọn ít nhất một mô hình nhận dạng.")
+
+    total_start = time.perf_counter()
+
+    if is_normalized_banknote(input_bgr):
+        warped_img = input_bgr
         gray = cv2.cvtColor(warped_img, cv2.COLOR_BGR2GRAY)
         debug_dict: Dict[str, Any] = {
             "clahe": warped_img,
             "canny": cv2.Canny(gray, 50, 150),
             "contour": warped_img,
-            "tier": "skipped",
+            "tier": "auto_normalized",
         }
     else:
         warped_img, debug_dict = preprocess_currency(input_bgr)
 
-    denomination = predict_denomination_from_bgr(warped_img, model_name, MODEL_DIR)
-    improvement_result = run_optional_improvement(warped_img, denomination)
-    elapsed_ms = (time.perf_counter() - start_time) * 1000.0
+    needed_features = [name.split("_", 1)[1] for name in model_names]
+    feature_cache = extract_features_for_names(warped_img, needed_features)
+
+    predictions: List[Dict[str, Any]] = []
+    for model_name in model_names:
+        m_start = time.perf_counter()
+        _, feat_name = model_name.split("_", 1)
+        denom = predict_from_feature_vector(feature_cache[feat_name], model_name, MODEL_DIR)
+        m_ms = (time.perf_counter() - m_start) * 1000.0
+        predictions.append(
+            {
+                "model_name": model_name,
+                "label": MODEL_LABELS.get(model_name, model_name),
+                "denomination": denom,
+                "elapsed_ms": m_ms,
+            }
+        )
+
+    primary_denom = predictions[0]["denomination"]
+    improvement_result = run_optional_improvement(warped_img, primary_denom)
+    elapsed_ms = (time.perf_counter() - total_start) * 1000.0
 
     return {
         "input_bgr": input_bgr,
         "warped_bgr": warped_img,
         "debug": debug_dict,
-        "denomination": denomination,
+        "denomination": primary_denom,
+        "predictions": predictions,
         "improvement": improvement_result,
         "elapsed_ms": elapsed_ms,
     }
 
 
-def compute_input_signature(
-    input_bgr: np.ndarray, source_name: str, model_name: str, skip_preprocessing: bool
-) -> str:
-    """Create a lightweight signature to detect when the input or settings change."""
+def run_pipeline(input_bgr: np.ndarray, model_name: str) -> Dict[str, Any]:
+    """Run preprocessing, prediction for a single model, and optional Task 1.4 hook."""
+    return run_multi_model_pipeline(input_bgr, [model_name])
+
+
+def compute_image_signature(input_bgr: np.ndarray, source_name: str) -> str:
+    """Create a lightweight signature to detect when the input image/frame changes."""
     digest = hashlib.md5(input_bgr.tobytes()).hexdigest()
-    return f"{digest}:{source_name}:{model_name}:{skip_preprocessing}"
+    return f"{digest}:{source_name}"
+
+
+def compute_input_signature(
+    input_bgr: np.ndarray, source_name: str, model_name: str
+) -> str:
+    """Create a lightweight signature to detect when the input or model changes."""
+    return f"{compute_image_signature(input_bgr, source_name)}:{model_name}"
